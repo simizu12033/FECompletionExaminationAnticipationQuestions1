@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="2026.12.13 FE修了試験 予想問題・基本情報技術者 科目A試験免除・全60問の模擬試験と復習">
   <title>2026.12.13 FE修了試験 予想問題｜模擬試験と復習</title>
-  <link rel="stylesheet" href="styles.css?v=20261213-01">
-  <link rel="stylesheet" href="visuals.css?v=20261213-01">
-  <link rel="stylesheet" href="flow.css?v=20261213-01">
-  <link rel="stylesheet" href="report.css?v=20261213-01">
-  <link rel="stylesheet" href="terms.css?v=20261213-01">
-  <link rel="stylesheet" href="classroom.css?v=20261213-01">
-  <link rel="stylesheet" href="revision.css?v=20261213-01">
-  <link rel="stylesheet" href="enhancements.css?v=20261213-01">
-  <link rel="stylesheet" href="exam.css?v=20261213-01">
+  <link rel="stylesheet" href="styles.css?v=20261213-03">
+  <link rel="stylesheet" href="visuals.css?v=20261213-03">
+  <link rel="stylesheet" href="flow.css?v=20261213-03">
+  <link rel="stylesheet" href="report.css?v=20261213-03">
+  <link rel="stylesheet" href="terms.css?v=20261213-03">
+  <link rel="stylesheet" href="classroom.css?v=20261213-03">
+  <link rel="stylesheet" href="revision.css?v=20261213-03">
+  <link rel="stylesheet" href="enhancements.css?v=20261213-03">
+  <link rel="stylesheet" href="exam.css?v=20261213-03">
 </head>
 <body>
   <header class="hero">
@@ -130,7 +130,7 @@
         <div>
           <p class="section-kicker">TERM CARDS</p>
           <h2>用語リファレンス（任意）</h2>
-          <p>各問題のテーマを1枚ずつ、計60枚のカードで復習できます。</p>
+          <p>設問に出る用語や解法のキーワードを68枚に整理しました。用語の意味と、設問のどこで使うかを確認できます。</p>
         </div>
         <div id="termStats" class="term-stats" aria-label="用語カードの進捗"></div>
       </div>
@@ -192,13 +192,16 @@
       </fieldset>
       <div class="result-line"></div>
       <section class="review-content">
-        <div class="answer-strip"><span>正解</span><strong></strong><p></p></div>
         <section class="explanation reference-body">
-          <h3>解説</h3>
-          <p class="summary"></p>
+          <h3 class="solution-title"></h3>
+          <figure class="visual-example"></figure>
+          <h4>正答までの手順</h4>
+          <ol class="solution-steps"></ol>
+          <div class="answer-strip"><span>正解</span><strong></strong><p></p></div>
           <p class="answer-note" hidden></p>
-          <div class="visual-example" hidden></div>
-          <a href="#termLearning" class="related-topic">関連の用語カードを見る</a>
+          <aside class="solution-tip"><h4>間違えやすい点</h4><p class="solution-caution"></p></aside>
+          <p class="solution-sources" hidden></p>
+          <nav class="related-topic" aria-label="この問題の用語カード"></nav>
         </section>
       </section>
     </article>
@@ -206,16 +209,18 @@
 
   <dialog id="confirmDialog" class="confirm-dialog">
     <h2>60問を採点しますか？</h2>
-    <p>採点後、初回に正答に至らなかった問題は正答を隠したまま再回答できます。解説はボタンで確認でき、再回答の正誤はその場では表示しません。</p>
+    <p>採点後、間違えた問題を解き直せます。「解説表示」で図と解法を確認し、「再回答を採点する」で正誤を確認できます。</p>
     <div><button id="cancelSubmit" type="button">戻る</button><button id="confirmSubmit" class="primary" type="button">採点する</button></div>
   </dialog>
 
-  <script src="questions.js?v=20261213-01"></script>
-  <script src="terms.js?v=20261213-01"></script>
-  <script src="app.js?v=20261213-01"></script>
-  <script src="enhancements.js?v=20261213-01"></script>
-  <script src="terms-ui.js?v=20261213-01"></script>
-  <script src="learning.js?v=20261213-01"></script>
+  <script src="questions.js?v=20261213-03"></script>
+  <script src="terms.js?v=20261213-03"></script>
+  <script src="app.js?v=20261213-03"></script>
+  <script src="enhancements.js?v=20261213-03"></script>
+  <script src="terms-ui.js?v=20261213-03"></script>
+  <script src="solutions.js?v=20261213-03"></script>
+  <script src="solution-ui.js?v=20261213-03"></script>
+  <script src="learning.js?v=20261213-03"></script>
 </body>
 </html>
 

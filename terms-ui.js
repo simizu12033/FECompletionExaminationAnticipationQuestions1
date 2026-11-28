@@ -1,4 +1,4 @@
-const TERM_STORAGE_KEY="fe-completion-20261213-v1-term-progress";
+const TERM_STORAGE_KEY="fe-completion-20261213-v2-term-progress";
 const termState={
   filter:"すべて",
   query:"",
@@ -118,7 +118,7 @@ function renderTerms(){
           ${active.fullName?`<p class="acronym-name"><b>${termEsc(active.abbreviation)}の正式名称</b><span lang="en">${termEsc(active.fullName)}</span><span>${termEsc(active.nameMeaning)}</span></p>`:""}
           ${active.wordClue?`<p class="word-clue">${termEsc(active.wordClue)}</p>`:""}
           <p>${termEsc(active.meaning)}</p>
-          <i><strong class="choice-context">見分け方・注意点</strong>${termEsc(active.trap)}</i>
+          <i><strong class="choice-context">設問での使い方</strong>${termEsc(active.trap)}</i>
         </span>
       </button>
       <div class="term-tags">${active.tags.map(tag=>`<span>${termEsc(tag)}</span>`).join("")}</div>

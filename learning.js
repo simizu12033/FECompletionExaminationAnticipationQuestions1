@@ -89,7 +89,7 @@ function renderLearning(){
     revealButton.type="button";
     revealButton.className="explain-toggle";
     revealButton.setAttribute("aria-expanded",learningState.revealed.has(q.n)?"true":"false");
-    revealButton.textContent=learningState.revealed.has(q.n)?"解説を閉じる":"解説表示";
+    revealButton.textContent=learningState.revealed.has(q.n)?"図解・手順を閉じる":"解説表示（図解・手順）";
     revealButton.onclick=()=>{
       learningState.revealed.has(q.n)?learningState.revealed.delete(q.n):learningState.revealed.add(q.n);
       saveLearning();
@@ -152,17 +152,14 @@ function renderLearning(){
 
     node.querySelector(".answer-strip strong").textContent=q.accepted.join("・");
     node.querySelector(".answer-strip p").textContent=q.answerText;
-    node.querySelector(".summary").textContent=q.summary;
+    renderSolution(node,q);
     const note=node.querySelector(".answer-note");
     note.textContent=q.note;
     note.hidden=!q.note;
-    if(q.n===16){
-      const table=node.querySelector(".visual-example");
-      table.hidden=false;
-      table.innerHTML='<table><caption>XORの真理値表</caption><thead><tr><th scope="col">A</th><th scope="col">B</th><th scope="col">XOR</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody></table>';
-    }
-    const termLink=node.querySelector(".related-topic");
-    termLink.dataset.termRef=`q${String(q.n).padStart(2,"0")}-core`;
+    const termLinks=node.querySelector(".related-topic");
+    termLinks.innerHTML=TERMS.filter(term=>term.questions.includes(q.n)).map(term=>
+      `<a href="#termLearning" data-term-ref="${esc(term.id)}">${esc(term.term)}</a>`
+    ).join("");
     FEStudy.enhanceQuestion(node,q);
 
     const check=node.querySelector(".understand-check input");
