@@ -1,367 +1,303 @@
-const qs=s=>document.querySelector(s);
-const STORAGE_PREFIX="fe-completion-20261213-v1";
-const STORAGE={
-  phase:`${STORAGE_PREFIX}-phase`,
-  answers:`${STORAGE_PREFIX}-answers`,
-  done:`${STORAGE_PREFIX}-done`,
-  report:`${STORAGE_PREFIX}-first-report`,
-  retryAnswers:`${STORAGE_PREFIX}-retry-answers`,
-  retryChecked:`${STORAGE_PREFIX}-retry-checked`,
-  revealed:`${STORAGE_PREFIX}-revealed`,
-  depth:`${STORAGE_PREFIX}-depth-study`
-};
+const qs=selector=>document.querySelector(selector);
+const revealed=new Set();
+const reviewFilter={field:"すべて",query:"",focus:"all",onlyUnlearned:false};
+const fields=["すべて",...new Set(QUESTIONS.map(q=>q.field))];
+const attemptNumber=()=>currentAttempt()==="first"?1:2;
+const understood=n=>assignment.understood.includes(n);
 
-const learningState={
-  phase:storage.getItem(STORAGE.phase)||"exam",
-  answers:readJSON(STORAGE.answers,{}),
-  retryAnswers:readJSON(STORAGE.retryAnswers,{}),
-  retryChecked:readJSON(STORAGE.retryChecked,{}),
-  revealed:new Set(readJSON(STORAGE.revealed,[])),
-  understood:new Set(readJSON(STORAGE.done,[])),
-  filter:"すべて",
-  query:"",
-  onlyUnlearned:false,
-  focus:"all"
-};
-if(learningState.phase==="retry"||learningState.phase==="retryReview")learningState.phase="review";
-
-const reviewFields=["すべて",...new Set(QUESTIONS.map(q=>q.field))];
-const saveLearning=()=>{
-  storage.setItem(STORAGE.phase,learningState.phase);
-  storage.setItem(STORAGE.answers,JSON.stringify(learningState.answers));
-  storage.setItem(STORAGE.retryAnswers,JSON.stringify(learningState.retryAnswers));
-  storage.setItem(STORAGE.retryChecked,JSON.stringify(learningState.retryChecked));
-  storage.setItem(STORAGE.revealed,JSON.stringify([...learningState.revealed]));
-  storage.setItem(STORAGE.done,JSON.stringify([...learningState.understood]));
-};
-const gradedQuestions=QUESTIONS.slice();
-const gradedTotal=gradedQuestions.length;
-const answeredCount=()=>gradedQuestions.filter(q=>["ア","イ","ウ","エ"].includes(learningState.answers[q.n])).length;
-const firstScore=()=>gradedQuestions.filter(q=>q.accepted.includes(learningState.answers[q.n])).length;
-const isReview=()=>learningState.phase==="review";
-const currentAnswer=q=>learningState.retryAnswers[q.n]||learningState.answers[q.n];
-const wasWrong=q=>!q.accepted.includes(learningState.answers[q.n]);
-const retryCheckedAnswer=q=>learningState.retryChecked[q.n];
-const retryCheckedCorrect=q=>q.accepted.includes(retryCheckedAnswer(q));
-const retryWasChecked=q=>Object.prototype.hasOwnProperty.call(learningState.retryChecked,q.n);
-const needsRetry=q=>isReview()&&wasWrong(q)&&!retryCheckedCorrect(q);
-const retryAnswerCount=()=>QUESTIONS.filter(q=>wasWrong(q)&&learningState.retryAnswers[q.n]).length;
-const retryCheckedCorrectCount=()=>QUESTIONS.filter(q=>wasWrong(q)&&retryCheckedCorrect(q)).length;
-// Task completion counts graded correct answers only; reference use is optional.
-const taskCorrectCount=()=>isReview()?gradedQuestions.filter(q=>!wasWrong(q)||retryCheckedCorrect(q)).length:0;
-const taskComplete=()=>isReview()&&taskCorrectCount()===gradedTotal;
-
-
-function visible(q){
-  if(!isReview())return true;
-  if(learningState.filter!=="すべて"&&q.field!==learningState.filter)return false;
-  if(learningState.onlyUnlearned&&learningState.understood.has(q.n))return false;
-  if(learningState.focus==='wrong'&&!wasWrong(q))return false;
-  if(learningState.focus==='unresolved'&&!needsRetry(q))return false;
-  if(learningState.focus==='recall'&&FEStudy.recallStatus(q.n)!=='again')return false;
-  const query=learningState.query.trim().toLowerCase();
-  if(!query)return true;
+function visible(q) {
+  if(!referencesAvailable())return true;
+  if(reviewFilter.field!=="すべて"&&q.field!==reviewFilter.field)return false;
+  if(reviewFilter.onlyUnlearned&&understood(q.n))return false;
+  if(reviewFilter.focus==="wrong"&&isCorrect(q))return false;
+  if(reviewFilter.focus==="recall"&&FEStudy.recallStatus(q.n)!=="again")return false;
+  const query=reviewFilter.query.trim().normalize("NFKC").toLowerCase();
   if(/^\d+$/.test(query))return q.n===Number(query);
-  return [q.title,q.field,q.summary,...q.choices.map(c=>c.term)].join(' ').toLowerCase().includes(query);
+  return !query || [q.title,q.field,q.prompt,...Object.values(q.options)].join(" ").toLowerCase().includes(query);
 }
 
-function renderLearning(){
-  document.body.classList.toggle("review-mode",isReview());
-  const root=qs("#questions");
-  root.innerHTML="";
-  QUESTIONS.forEach(q=>{
-    if(!visible(q))return;
+function resetReviewFilter() {
+  Object.assign(reviewFilter,{field:"すべて",query:"",focus:"all",onlyUnlearned:false});
+  qs("#searchInput").value="";
+  qs("#questionFocus").value="all";
+  qs("#onlyUnlearned").checked=false;
+  updateFilterButtons();
+}
+
+function updateFilterButtons() {
+  qs("#filters").querySelectorAll("button").forEach(button=>{
+    const selected=button.dataset.field===reviewFilter.field;
+    button.classList.toggle("active",selected);
+    button.setAttribute("aria-pressed",String(selected));
+  });
+}
+
+function renderExplanation(node,q) {
+  const button=node.querySelector(".explain-toggle");
+  const panel=node.querySelector(".review-content");
+  panel.id=`explanation-${q.n}`;
+  button.hidden=false;
+  button.setAttribute("aria-controls",panel.id);
+  const update=()=>{
+    const open=revealed.has(q.n);
+    panel.hidden=!open;
+    node.classList.toggle("explanation-open",open);
+    button.setAttribute("aria-expanded",String(open));
+    button.textContent=open?"図解・手順を閉じる":"解説表示（図解・手順）";
+  };
+  button.onclick=()=>{
+    if(!referencesAvailable())return;
+    if(revealed.has(q.n))revealed.delete(q.n);
+    else revealed.add(q.n);
+    update();
+  };
+  update();
+  node.querySelector(".answer-strip strong").textContent=q.accepted.join("・");
+  node.querySelector(".answer-strip p").textContent=q.answerText;
+  renderSolution(node,q);
+  const note=node.querySelector(".answer-note");
+  note.textContent=q.note;
+  note.hidden=!q.note;
+  node.querySelector(".related-topic").innerHTML=TERMS.filter(term=>term.questions.includes(q.n)).map(term=>
+    `<a href="#termLearning" data-term-ref="${esc(term.id)}">${esc(term.term)}</a>`
+  ).join("");
+  FEStudy.enhanceQuestion(node,q);
+}
+
+function renderQuestions() {
+  const review=referencesAvailable();
+  const fragment=document.createDocumentFragment();
+  for(const q of QUESTIONS.filter(visible)) {
     const node=qs("#questionTemplate").content.firstElementChild.cloneNode(true);
     node.id=`q${q.n}`;
-    if(learningState.understood.has(q.n))node.classList.add("understood");
-    if(needsRetry(q))node.classList.add("retrying");
-    if(learningState.revealed.has(q.n))node.classList.add("explanation-open");
-    node.querySelector(".meta").textContent=q.field;
-    node.querySelector(".meta").hidden=!isReview()&&!learningState.revealed.has(q.n);
     node.querySelector("h2").textContent=`問${q.n}`;
-    const revealButton=document.createElement("button");
-    revealButton.type="button";
-    revealButton.className="explain-toggle";
-    revealButton.setAttribute("aria-expanded",learningState.revealed.has(q.n)?"true":"false");
-    revealButton.textContent=learningState.revealed.has(q.n)?"図解・手順を閉じる":"解説表示（図解・手順）";
-    revealButton.onclick=()=>{
-      learningState.revealed.has(q.n)?learningState.revealed.delete(q.n):learningState.revealed.add(q.n);
-      saveLearning();
-      renderLearning();
-      document.querySelector(`#q${q.n}`)?.scrollIntoView({block:"center"});
-    };
-    node.querySelector(".answer-input").after(revealButton);
-    node.querySelector(".problem-text").innerHTML=linkProblemTerms(q.prompt,q.n);
-    const options=node.querySelector(".problem-options");
-    options.innerHTML=Object.entries(q.options).map(([label,text])=>
+    const meta=node.querySelector(".meta");
+    meta.hidden=!review;
+    meta.textContent=q.field;
+    const prompt=node.querySelector(".problem-text");
+    if(review)prompt.innerHTML=linkProblemTerms(q.prompt,q.n);
+    else prompt.textContent=q.prompt;
+    node.querySelector(".problem-options").innerHTML=Object.entries(q.options).map(([label,text])=>
       `<li><b>${esc(label)}</b><span>${esc(text)}</span></li>`
     ).join("");
-    if(q.note&&[9,11,16,41].includes(q.n)){
+    const problemNotes={
+      9:"この設問ではキャッシュミス時のアクセス時間を60ナノ秒とします。",
+      11:q.note,
+      16:"原本で欠けていた否定を NOT で表しています。",
+      41:q.note
+    };
+    if([9,11,16,41].includes(q.n)) {
       const note=node.querySelector(".problem-note");
-      note.textContent=q.n===9?"この設問ではキャッシュミス時のアクセス時間を60ナノ秒とします。":q.n===16?"原本で欠けていた否定を NOT で表しています。":q.note;
+      note.textContent=problemNotes[q.n];
       note.hidden=false;
     }
-
-    node.querySelectorAll(".answer-input input").forEach(input=>{
+    for(const input of node.querySelectorAll(".answer-input input")) {
       input.name=`answer-${q.n}`;
-      input.checked=currentAnswer(q)===input.value;
-      input.disabled=isReview()&&!wasWrong(q);
+      input.checked=currentAnswers()[q.n]===input.value;
+      input.disabled=review;
       input.onchange=()=>{
-        if(isReview()){
-          learningState.retryAnswers[q.n]=input.value;
-          delete learningState.retryChecked[q.n];
-          saveLearning();
-          renderLearning();
-          document.querySelector(`#q${q.n}`)?.scrollIntoView({block:"center"});
-          return;
-        }
-        learningState.answers[q.n]=input.value;
-        saveLearning();
-        updateLearningHeader();
+        if(referencesAvailable())return;
+        currentAnswers()[q.n]=input.value;
+        saveAssignment();
+        updateAnswerProgress();
         renderLearningMap();
-        updatePhasePanel();
       };
-    });
-
-    if(isReview()){
-      const line=node.querySelector(".result-line");
-      if(wasWrong(q)){
-        if(retryWasChecked(q)){
-          const ok=retryCheckedCorrect(q);
-          line.className=`result-line ${ok?"correct":"wrong"}`;
-          line.textContent=ok
-            ?`再回答は正解です。必要に応じて参考解説を確認できます。`
-            :`再回答は不正解でした。もう一度考えて選び直してください。`;
-        }else{
-          line.className="result-line wrong";
-          line.textContent=learningState.retryAnswers[q.n]
-            ?`初回は不正解でした。再回答を記録しました。正誤はまだ表示していません。「再回答を採点する」を押してください。`
-            :`初回は不正解でした。正答は隠しています。必要なら「解説表示」を押して確認し、もう一度選択肢を選んでください。`;
-        }
-      }else{
-        line.className="result-line correct";
-        line.textContent=`正解：あなたの回答 ${learningState.answers[q.n]}`;
-      }
     }
-
-    node.querySelector(".answer-strip strong").textContent=q.accepted.join("・");
-    node.querySelector(".answer-strip p").textContent=q.answerText;
-    renderSolution(node,q);
-    const note=node.querySelector(".answer-note");
-    note.textContent=q.note;
-    note.hidden=!q.note;
-    const termLinks=node.querySelector(".related-topic");
-    termLinks.innerHTML=TERMS.filter(term=>term.questions.includes(q.n)).map(term=>
-      `<a href="#termLearning" data-term-ref="${esc(term.id)}">${esc(term.term)}</a>`
-    ).join("");
-    FEStudy.enhanceQuestion(node,q);
-
-    const check=node.querySelector(".understand-check input");
-    check.checked=learningState.understood.has(q.n);
-    check.onchange=()=>{
-      check.checked?learningState.understood.add(q.n):learningState.understood.delete(q.n);
-      saveLearning();
-      renderLearning();
-      document.querySelector(`#q${q.n}`)?.scrollIntoView({block:"center"});
-    };
-    root.appendChild(node);
-  });
-  qs("#emptyState").hidden=!!root.children.length;
-  updatePhasePanel();
+    const check=node.querySelector(".understand-check");
+    check.hidden=!review;
+    if(review) {
+      const result=node.querySelector(".result-line");
+      const ok=isCorrect(q);
+      result.classList.add(ok?"correct":"wrong");
+      result.textContent=`第${attemptNumber()}回 ${ok?"正解":"不正解"}（あなたの回答 ${currentAnswers()[q.n]}）`;
+      check.querySelector("input").checked=understood(q.n);
+      node.classList.toggle("understood",understood(q.n));
+      check.onchange=event=>{
+        const checked=event.target.checked;
+        assignment.understood=assignment.understood.filter(n=>n!==q.n);
+        if(checked)assignment.understood.push(q.n);
+        saveAssignment();
+        if(reviewFilter.onlyUnlearned)renderQuestions();
+        else {
+          node.classList.toggle("understood",checked);
+          renderLearningMap();
+        }
+      };
+      renderExplanation(node,q);
+    } else {
+      node.querySelector(".review-content").remove();
+      node.querySelector(".explain-toggle").remove();
+      node.querySelector(".result-line").hidden=true;
+    }
+    fragment.appendChild(node);
+  }
+  qs("#emptyState").hidden=fragment.childElementCount!==0;
+  qs("#questions").replaceChildren(fragment);
   renderLearningMap();
-  updateLearningHeader();
 }
 
-function updatePhasePanel(){
-  const complete=taskComplete();
-  const unresolved=QUESTIONS.filter(needsRetry).length;
-  const retryAnswers=retryAnswerCount();
-  const retryCorrect=retryCheckedCorrectCount();
-  const totalCorrect=taskCorrectCount();
-  qs("#reviewToolbar").hidden=!isReview();
-  document.querySelectorAll("[data-exam-controls]").forEach(el=>el.hidden=isReview());
-  qs("#listTitle").textContent=isReview()?"採点結果と解説":"試験問題";
-  qs("#phaseMessage").textContent=isReview()
-    ?`演習の進捗：正答 ${totalCorrect} / ${gradedTotal}問。残り ${unresolved}問です。再回答を採点して全問正答を目指してください。解説・用語カード・理解チェックは必要なときに使う参考資料です。`
-    :`${answeredCount()}問回答済み。迷った問題は「解説表示」を開いて確認してから、改めて回答できます。60問すべてに回答すると採点できます。`;
-  document.querySelectorAll(".retry-grade-area").forEach(area=>{
-    area.hidden=!isReview()||QUESTIONS.every(q=>!wasWrong(q));
-  });
-  document.querySelectorAll('[data-action="retry-grade"]').forEach(button=>{
-    button.disabled=retryAnswers===0;
-  });
-  document.querySelectorAll('[data-action="submit"]').forEach(button=>{
-    button.textContent="60問を採点する";
-    button.disabled=answeredCount()!==gradedTotal;
-  });
-  document.querySelectorAll("[data-exam-message]").forEach(message=>{
-    message.textContent=answeredCount()===gradedTotal?"採点対象の全60問に回答しました。採点できます。":`現在 ${answeredCount()} / ${gradedTotal}問回答済みです。`;
-  });
-  const summary=qs("#scoreSummary");
-  summary.hidden=!isReview();
-  qs("#answerLegend").hidden=!isReview();
-  if(isReview()){
-    summary.innerHTML=`<div><strong>${firstScore()} / ${gradedTotal}</strong><span>初回の正解数（固定）</span></div><div><strong>${totalCorrect} / ${gradedTotal}</strong><span>再回答採点後の正解数</span></div><div><strong>${gradedTotal-totalCorrect}</strong><span>再回答で未解決</span></div><div><strong>${complete?"達成":"あと"+unresolved+"問"}</strong><span>演習（全問正答）</span></div><p class="score-explanation">再回答で${retryCorrect}問改善。初回の成績は書き換えず、学習レポートにも残します。初回と再回答後の結果を分けて確認できます。全問正答はこの演習の達成を示します。</p>`;
-  }
-  document.querySelectorAll("#phaseSteps [data-step]").forEach(el=>{
-    el.classList.remove("active","finished");
-    const step=el.dataset.step;
-    if(!isReview()&&step==="exam")el.classList.add("active");
-    if(isReview()&&(step==="exam"||step==="score"))el.classList.add("finished");
-    if(isReview()&&!complete&&step==="review")el.classList.add("active");
-    if(complete&&step!=="complete")el.classList.add("finished");
-    if(complete&&step==="complete")el.classList.add("active");
-  });
-  if(complete)qs("#phaseMessage").innerHTML=`<div class="completion"><strong>演習達成！</strong>採点済みの回答で全${gradedTotal}問の正答を得ました（初回${firstScore()}問・再回答で${retryCorrect}問改善）。<small>理解チェック、説明欄、用語カード、条件変更演習の利用は任意です。</small></div>`;
-  if(isReview()){
-    ensureFirstReport();
-    renderFirstReport();
-  }else{
-    qs("#learningReport").hidden=true;
-  }
-}
-
-function renderLearningMap(){
+function renderLearningMap() {
+  const review=referencesAvailable();
   qs("#questionMap").innerHTML=QUESTIONS.filter(visible).map(q=>{
-    let cls="";
-    if(!isReview()&&learningState.answers[q.n])cls="answered";
-    if(isReview())cls=wasWrong(q)?(retryCheckedCorrect(q)?"correct":"wrong"):"correct";
-    if(learningState.understood.has(q.n))cls+=" done";
-    return `<a href="#q${q.n}" class="${cls}">${q.n}</a>`;
+    const style=review?(isCorrect(q)?"correct":"wrong"):currentAnswers()[q.n]?"answered":"";
+    return `<a href="#q${q.n}" class="${style}">${q.n}</a>`;
   }).join("");
 }
 
-function updateLearningHeader(){
-  const count=isReview()?taskCorrectCount():answeredCount();
-  qs("#progressText").textContent=isReview()?`正答 ${count} / ${gradedTotal}`:`試験 ${count} / ${gradedTotal}`;
-  qs("#progressBar").style.width=`${count/(isReview()?gradedTotal:gradedTotal)*100}%`;
+function updateAnswerProgress() {
+  const result=assignment.results[currentAttempt()];
+  const count=result?result.correct:answeredCount();
+  const label=`第${attemptNumber()}回`;
+  qs("#progressText").textContent=`${label} ${result?"正答":"回答"} ${count} / 60`;
+  qs("#progressBar").style.width=`${count/QUESTIONS.length*100}%`;
+  if(result)return;
+  qs("#phaseMessage").textContent=`${label}は全60問に回答すると採点できます。解答中は正答・解説・用語を表示しません。`;
+  document.querySelectorAll("[data-exam-message]").forEach(message=>{
+    message.textContent=count===QUESTIONS.length?"全60問に回答しました。採点できます。":`${label}　回答済み ${count} / 60問`;
+  });
+  document.querySelectorAll('[data-action="submit"]').forEach(button=>{
+    button.textContent=`${label}を採点する`;
+    button.disabled=count!==QUESTIONS.length;
+  });
 }
 
-function makeFirstReport(){
-  const fields={};
-  gradedQuestions.forEach(q=>{
-    if(!fields[q.field])fields[q.field]={correct:0,total:0};
-    fields[q.field].total++;
-    if(q.accepted.includes(learningState.answers[q.n]))fields[q.field].correct++;
+function renderResult(attempt) {
+  const card=qs(attempt==="first"?"#firstResult":"#secondResult");
+  const result=assignment.results[attempt];
+  card.hidden=!result||!referencesAvailable();
+  if(card.hidden)return;
+  const content=qs("#captureTemplate").content.cloneNode(true);
+  content.querySelector("h2").textContent=attempt==="first"?"第1回結果":"第2回結果";
+  const identifier=content.querySelector(".capture-id");
+  identifier.hidden=!assignment.studentId;
+  identifier.textContent=`学籍番号 ${assignment.studentId}`;
+  const date=new Intl.DateTimeFormat("ja-JP",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tokyo"});
+  content.querySelector(".capture-time").textContent=`採点日時 ${date.format(new Date(result.gradedAt))}（日本時間）`;
+  content.querySelector(".capture-score").textContent=`${result.correct} / 60問正解（${Math.round(result.correct/60*100)}%）`;
+  content.querySelector(".capture-benchmark").textContent=result.correct>=36?"模擬試験の目安（36問）に到達":`模擬試験の目安まであと${36-result.correct}問`;
+  for (const [field,score] of Object.entries(result.fields)) {
+    const item=document.createElement("li");
+    item.textContent=`${field} ${score.correct} / ${score.total}`;
+    content.querySelector(".capture-fields").append(item);
+  }
+  if(attempt==="second") {
+    const difference=result.correct-assignment.results.first.correct;
+    const line=content.querySelector(".capture-change");
+    line.hidden=false;
+    line.textContent=`第1回 ${assignment.results.first.correct}問 → 第2回 ${result.correct}問（${difference===0?"増減なし":`${difference>0?"+":""}${difference}問`}）`;
+  }
+  card.replaceChildren(content);
+}
+
+function renderStage() {
+  const review=referencesAvailable();
+  document.body.classList.toggle("review-mode",review);
+  document.querySelectorAll("[data-reference],#reviewToolbar").forEach(element=>element.hidden=!review);
+  document.querySelectorAll("[data-exam-controls]").forEach(element=>element.hidden=review);
+  qs("#assignmentResults").hidden=!review;
+  qs("#resultShortcut").hidden=!review;
+  qs("#resultShortcut").hash=assignment.phase==="complete"?"secondResult":"firstResult";
+  qs("#studentLabel").hidden=assignment.phase!=="first";
+  qs("#studentId").value=assignment.studentId;
+  qs("#startSecond").hidden=assignment.phase!=="study";
+  qs("#reviewMistakes").hidden=!review;
+  qs("#reviewMistakes").textContent=`第${attemptNumber()}回の誤答を復習`;
+  qs("#listTitle").textContent=review?`第${attemptNumber()}回の復習`:`第${attemptNumber()}回の問題`;
+  if(assignment.phase==="study")qs("#phaseMessage").textContent="第1回結果を撮影し、解説や用語で復習してください。準備ができたら第2回に進みます。";
+  if(assignment.phase==="complete")qs("#phaseMessage").textContent="第2回の採点が終了しました。第1回と第2回の結果をそれぞれ撮影して提出してください。";
+  const steps=["first","study","second","complete"];
+  document.querySelectorAll("[data-step]").forEach(step=>{
+    const active=step.dataset.step===assignment.phase;
+    step.classList.toggle("active",active);
+    step.classList.toggle("finished",steps.indexOf(step.dataset.step)<steps.indexOf(assignment.phase));
+    if(active)step.setAttribute("aria-current","step");
+    else step.removeAttribute("aria-current");
   });
-  return {
-    gradedAt:new Date().toISOString(),
-    gradingVersion:3,
-    total:gradedTotal,
-    score:firstScore(),
-    fields,
-    wrong:gradedQuestions.filter(q=>!q.accepted.includes(learningState.answers[q.n])).map(q=>q.n)
+  syncTermAccess();
+  renderResult("first");
+  renderResult("second");
+  renderQuestions();
+  updateAnswerProgress();
+}
+
+function closeReferences() {
+  const dialog=qs("#termDialog");
+  if(dialog.open)dialog.close();
+  qs("#practicePanel").replaceChildren();
+  revealed.clear();
+  resetReviewFilter();
+}
+
+function goTo(element) {
+  if(!element)return;
+  element.scrollIntoView({block:"start",behavior:"instant"});
+  if(element.tabIndex===-1)element.focus({preventScroll:true});
+}
+
+function initLearning() {
+  qs("#filters").innerHTML=fields.map(field=>`<button type="button" data-field="${esc(field)}">${esc(field)}</button>`).join("");
+  updateFilterButtons();
+  qs("#filters").onclick=event=>{
+    const field=event.target.closest("button")?.dataset.field;
+    if(!field)return;
+    reviewFilter.field=field;
+    updateFilterButtons();
+    renderQuestions();
   };
-}
-function ensureFirstReport(){
-  const old=readJSON(STORAGE.report,null);
-  if(!old||old.gradingVersion!==3){
-    const report=makeFirstReport();
-    if(old?.gradedAt)report.gradedAt=old.gradedAt;
-    storage.setItem(STORAGE.report,JSON.stringify(report));
-  }
-}
-function formatDate(date){
-  return new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"}).format(date);
-}
-function renderFirstReport(){
-  const report=JSON.parse(storage.getItem(STORAGE.report));
-  if(!report)return;
-  qs("#learningReport").hidden=false;
-  const graded=new Date(report.gradedAt),retest=new Date(graded);
-  retest.setDate(retest.getDate()+7);
-  qs("#reportDate").textContent=`初回採点日：${formatDate(graded)}　総合正答率：${Math.round(report.score/report.total*100)}%（${report.score}/${report.total}問）　${report.score>=36?"模擬試験の目安達成（36問以上／演習の目標は60問）":"模擬試験の目安まであと"+(36-report.score)+"問"}`;
-  const entries=Object.entries(report.fields).map(([field,v])=>({field,...v,rate:Math.round(v.correct/v.total*100)}));
-  qs("#fieldStats").innerHTML=entries.map(x=>`<div><span>${x.field}</span><div><i style="width:${x.rate}%"></i></div><b>${x.rate}%</b><small>${x.correct}/${x.total}</small></div>`).join("");
-  const max=Math.max(...entries.map(x=>x.rate)),min=Math.min(...entries.map(x=>x.rate));
-  const strong=entries.filter(x=>x.rate===max).map(x=>x.field).join("・");
-  const weak=entries.filter(x=>x.rate===min).map(x=>x.field).join("・");
-  qs("#strengthWeakness").innerHTML=`<div class="strength"><b>得意分野</b><strong>${strong}</strong><span>正答率 ${max}%</span></div><div class="weakness"><b>苦手分野</b><strong>${weak}</strong><span>正答率 ${min}%</span></div><p>${min<60?"苦手分野は、正答の根拠を説明できる状態を目指しましょう。":"全分野で60%以上です。復習する問題では、正答に至る考え方を説明できるか確認しましょう。"}</p>`;
-  qs("#retestDate").textContent=`推奨再挑戦日：${formatDate(retest)}（初回採点から7日後）`;
-  qs("#retestQuestions").innerHTML=report.wrong.length
-    ?report.wrong.map(n=>`<a href="#q${n}">問${n}</a>`).join("")
-    :`<span>全問正解でした。60問をもう一度通して定着を確認しましょう。</span>`;
-  const groupedTerms=TERMS.reduce((acc,t)=>{
-    if(!acc[t.field])acc[t.field]=[];
-    acc[t.field].push(t);
-    return acc;
-  },{});
-  qs("#importantWords").innerHTML=Object.entries(groupedTerms).map(([field,terms])=>`<div><b>${field}</b>${terms.map(t=>`<a href="#termLearning" data-term-ref="${t.id}">${t.term}</a>`).join("")}</div>`).join("");
-}
-
-function jumpUnanswered(){
-  const q=gradedQuestions.find(x=>!learningState.answers[x.n]);
-  if(q)document.querySelector(`#q${q.n}`)?.scrollIntoView({behavior:"smooth",block:"start"});
-}
-function gradeRetryAnswers(){
-  QUESTIONS.forEach(q=>{
-    if(wasWrong(q)&&learningState.retryAnswers[q.n]){
-      learningState.retryChecked[q.n]=learningState.retryAnswers[q.n];
-    }
-  });
-  saveLearning();
-  renderLearning();
-  qs("#resultsTop").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function resetLearning(){
-  if(confirm("解答・採点結果・理解チェックをすべて消して最初からやり直しますか？")){
-    Object.values(STORAGE).forEach(k=>storage.removeItem(k));
-
-    location.reload();
-  }
-}
-function initLearning(){
-  qs("#filters").innerHTML=reviewFields.map((f,i)=>`<button type="button" data-field="${f}" class="${i===0?"active":""}">${f}</button>`).join("");
+  qs("#searchInput").oninput=event=>{reviewFilter.query=event.target.value.replace(/^問/,"");renderQuestions();};
+  qs("#questionFocus").onchange=event=>{reviewFilter.focus=event.target.value;renderQuestions();};
+  qs("#onlyUnlearned").onchange=event=>{reviewFilter.onlyUnlearned=event.target.checked;renderQuestions();};
+  qs("#reviewMistakes").onclick=()=>{
+    resetReviewFilter();
+    reviewFilter.focus="wrong";
+    qs("#questionFocus").value="wrong";
+    renderQuestions();
+  };
   document.addEventListener("click",event=>{
-    const link=event.target.closest("[data-question-link]");
-    if(!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
-    if(document.getElementById(`q${link.dataset.questionLink}`))return;
-    learningState.filter="すべて";
-    learningState.query="";
-    learningState.onlyUnlearned=false;
-    learningState.focus="all";
-    qs("#searchInput").value="";
-    qs("#onlyUnlearned").checked=false;
-    qs("#questionFocus").value="all";
-    document.querySelectorAll("#filters button").forEach(button=>
-      button.classList.toggle("active",button.dataset.field==="すべて"));
-    renderLearning();
-    if(location.hash===link.hash)document.getElementById(link.hash.slice(1))?.scrollIntoView();
+    const id=event.target.closest("[data-question-link]")?.dataset.questionLink;
+    if(!id||!referencesAvailable()||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(document.getElementById(`q${id}`))return;
+    resetReviewFilter();
+    renderQuestions();
   });
-  qs("#filters").onclick=e=>{
-    if(!e.target.dataset.field)return;
-    learningState.filter=e.target.dataset.field;
-    document.querySelectorAll("#filters button").forEach(b=>b.classList.toggle("active",b===e.target));
-    renderLearning();
+  qs("#studentId").oninput=event=>{
+    if(assignment.phase!=="first")return;
+    assignment.studentId=event.target.value.trim();
+    saveAssignment();
   };
-  qs("#searchInput").oninput=e=>{learningState.query=e.target.value.replace(/^問/,"");renderLearning()};
-  qs("#questionFocus").onchange=e=>{learningState.focus=e.target.value;renderLearning()};
-  qs("#onlyUnlearned").onchange=e=>{learningState.onlyUnlearned=e.target.checked;renderLearning()};
-  document.querySelectorAll('[data-action="retry-grade"]').forEach(button=>button.onclick=gradeRetryAnswers);
-  document.querySelectorAll('[data-action="unanswered"]').forEach(button=>button.onclick=jumpUnanswered);
-  document.querySelectorAll('[data-action="submit"]').forEach(button=>button.onclick=()=>qs("#confirmDialog").showModal());
-  document.querySelectorAll('[data-action="reset"]').forEach(button=>button.onclick=resetLearning);
+  qs("#startSecond").onclick=()=>{
+    if(assignment.phase!=="study")return;
+    if(!confirm("第2回を始めますか？ 開始すると、60問を採点するまで解説・用語は閉じます。"))return;
+    if(!startSecondAttempt())return;
+    closeReferences();
+    renderStage();
+    goTo(qs("#q1"));
+  };
+  document.querySelectorAll('[data-action="unanswered"]').forEach(button=>button.onclick=()=>{
+    const next=QUESTIONS.find(q=>!currentAnswers()[q.n]);
+    if(next&&!referencesAvailable())goTo(qs(`#q${next.n}`));
+  });
+  document.querySelectorAll('[data-action="submit"]').forEach(button=>button.onclick=()=>{
+    if(referencesAvailable()||answeredCount()!==QUESTIONS.length)return;
+    qs("#confirmTitle").textContent=`第${attemptNumber()}回の60問を採点しますか？`;
+    qs("#confirmMessage").textContent="採点すると、この回の回答と結果が確定します。";
+    qs("#confirmDialog").showModal();
+  });
   qs("#cancelSubmit").onclick=()=>qs("#confirmDialog").close();
   qs("#confirmSubmit").onclick=()=>{
-    if(answeredCount()!==gradedTotal)return;
-    learningState.phase="review";
-    learningState.retryAnswers={};
-    learningState.retryChecked={};
-    learningState.filter="すべて";
-    learningState.query="";
-    learningState.onlyUnlearned=false;
-    learningState.focus="all";
-    qs("#questionFocus").value="all";
-    saveLearning();
-    ensureFirstReport();
+    if(!gradeAttempt())return;
     qs("#confirmDialog").close();
-    renderLearning();
-    qs("#resultsTop").scrollIntoView({behavior:"smooth",block:"start"});
+    closeReferences();
+    renderStage();
+    goTo(qs(assignment.phase==="study"?"#firstResult":"#secondResult"));
   };
-  renderLearning();
+  document.querySelectorAll('[data-action="reset"]').forEach(button=>button.onclick=()=>{
+    if(!confirm("第1回・第2回の回答、結果、学習メモを削除し、最初からやり直しますか？"))return;
+    storage.removeItem(ASSIGNMENT_KEY);
+    storage.removeItem(FEStudy.KEY);
+    location.reload();
+  });
+  renderStage();
+  if(/^#q\d+$/.test(location.hash))requestAnimationFrame(()=>goTo(document.getElementById(location.hash.slice(1))));
 }
 initLearning();
-
-if (/^#q\d+$/.test(location.hash)) {
-  requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" }));
-}

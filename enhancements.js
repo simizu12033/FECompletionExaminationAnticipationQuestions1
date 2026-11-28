@@ -1,5 +1,5 @@
 window.FEStudy=(()=>{
- const KEY='fe-completion-20261213-v1-depth-study';
+ const KEY='fe-completion-20261213-classroom-v1-notes';
  let state=readJSON(KEY,{recall:{},labs:{}});
  state.recall ||= {}; state.labs ||= {};
  const save=()=>storage.setItem(KEY,JSON.stringify(state));
@@ -13,23 +13,29 @@ window.FEStudy=(()=>{
  }},
  55:{title:'損益分岐点の売上高',fields:[['price','単価（円）',1000,1,100000],['cost','単位変動費（円）',600,0,100000],['fixed','固定費（円）',4000000,0,1000000000]],calc:p=>p.price<=p.cost?'単価が単位変動費を上回る値を指定してください。':`損益分岐点売上高 ${fmt(p.fixed/(1-p.cost/p.price))} 円`}
  };
- function mountLab(q){
-  const c=CONFIG[q.n];if(!c)return null;
-  const section=document.createElement('details');section.className='practice-lab';section.id=`lab-${q.n}`;
-  section.innerHTML=`<summary>任意の参考演習：${esc(c.title)}</summary><p class="lab-note">まず結果を予想し、条件を変えて比較してください。</p><form class="lab-inputs">${c.fields.map(([key,label,value,min,max])=>`<label>${esc(label)}<input type="number" data-param="${key}" min="${min}" max="${max}" step="${['time','speed'].includes(key)?'0.1':'1'}" value="${esc(state.labs[q.n]?.[key]??value)}"></label>`).join('')}</form><p class="lab-result" aria-live="polite"></p>`;
-  const show=()=>{const params={};let valid=true;section.querySelectorAll('[data-param]').forEach(input=>{params[input.dataset.param]=Number(input.value);if(input.value===''||!input.checkValidity())valid=false});section.querySelector('.lab-result').textContent=valid?c.calc(params):'各入力欄の範囲内で値を入力してください。';if(valid){state.labs[q.n]=params;save()}};
+ function mountLab(n){
+  const c=CONFIG[n];if(!c)return null;
+  const section=document.createElement('details');section.className='practice-lab';section.id=`lab-${n}`;
+  section.innerHTML=`<summary>任意の参考演習：${esc(c.title)}</summary><p class="lab-note">まず結果を予想し、条件を変えて比較してください。</p><form class="lab-inputs">${c.fields.map(([key,label,value,min,max])=>`<label>${esc(label)}<input type="number" data-param="${key}" min="${min}" max="${max}" step="${['time','speed'].includes(key)?'0.1':'1'}" value="${esc(state.labs[n]?.[key]??value)}"></label>`).join('')}</form><p class="lab-result" aria-live="polite"></p>`;
+  const show=()=>{const params={};let valid=true;section.querySelectorAll('[data-param]').forEach(input=>{params[input.dataset.param]=Number(input.value);if(input.value===''||!input.checkValidity())valid=false});section.querySelector('.lab-result').textContent=valid?c.calc(params):'各入力欄の範囲内で値を入力してください。';if(valid){state.labs[n]=params;save()}};
   section.querySelector('form').onsubmit=e=>e.preventDefault();section.oninput=show;show();return section;
  }
  function enhanceQuestion(node,q){
   const root=node.querySelector('.review-content');
-  const lab=mountLab(q);if(lab)root.append(lab);
   const recall=document.createElement('details');recall.className='recall-check reference-details';const record=state.recall[q.n]||{};
   recall.innerHTML=`<summary>任意のメモ・説明練習（課題の提出欄ではありません）</summary><div class="reference-body"><h3>説明を整理したいときに</h3><p class="reference-hint">メモと自己評価はこのブラウザに保存されます。</p><p>${esc(q.deep.check)}</p><label for="recall-${q.n}">あなたの説明（自動保存）</label><textarea id="recall-${q.n}" maxlength="1000" rows="3" placeholder="正答の根拠を自分の言葉で書きましょう。">${esc(record.draft||'')}</textarea><details class="recall-example"><summary>解答例と比べる</summary><p>${esc(SOLUTIONS[q.n].steps.join(" "))}</p><p>説明の理解度は自己評価です。</p><button type="button" data-recall="known">自力で説明できた</button><button type="button" data-recall="again">もう一度確認する</button></details><p class="recall-state" aria-live="polite"></p></div>`;
   const show=()=>{const s=state.recall[q.n]?.status;recall.querySelector('.recall-state').textContent=s==='known'?'自己評価：自力で説明できた':s==='again'?'自己評価：もう一度確認する':'説明を書いてから解答例を確認しましょう。'};
   recall.querySelector('textarea').oninput=e=>{state.recall[q.n]={...(state.recall[q.n]||{}),draft:e.target.value.slice(0,1000)};save()};
   recall.onclick=e=>{const status=e.target.closest('[data-recall]')?.dataset.recall;if(status){state.recall[q.n]={...(state.recall[q.n]||{}),status};save();show()}};show();root.append(recall);
  }
- function openPractice(n){const q=QUESTIONS.find(q=>q.n===Number(n));if(!q||!CONFIG[q.n])return;learningState.revealed.add(q.n);learningState.filter='すべて';learningState.query='';learningState.onlyUnlearned=false;learningState.focus='all';document.querySelector('#searchInput').value='';document.querySelector('#onlyUnlearned').checked=false;document.querySelector('#questionFocus').value='all';saveLearning();renderLearning();const lab=document.getElementById(`lab-${q.n}`);if(lab){lab.open=true;lab.scrollIntoView({behavior:'smooth',block:'start'})}}
+ function openPractice(n){
+  if(!referencesAvailable())return;
+  const lab=mountLab(Number(n));
+  if(!lab)return;
+  lab.open=true;
+  document.querySelector('#practicePanel').replaceChildren(lab);
+  lab.querySelector('summary').focus();
+ }
  document.querySelector('#openPractice').onclick=()=>openPractice(document.querySelector('#practiceSelect').value);
  return {KEY,enhanceQuestion,openPractice,practiceNumbers:Object.keys(CONFIG).map(Number),recallStatus:n=>state.recall[n]?.status,calculate:(n,p)=>CONFIG[n].calc(p)};
 })();

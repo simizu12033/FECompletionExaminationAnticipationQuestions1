@@ -9,6 +9,7 @@ function normalizeTermQuery(value) {
 }
 
 function filterTerms() {
+  if (!referencesAvailable()) return;
   const query = normalizeTermQuery(termSearch.value);
   const number = /^(?:問|q\s*)?\s*0*(\d+)\s*(?:問)?$/i.exec(query)?.[1];
   let count = 0;
@@ -54,16 +55,26 @@ function openTermInList(term) {
   history.replaceState(null,"",`#term-${term.id}`);
 }
 
-termList.innerHTML = TERMS.map(term => `<details id="term-${esc(term.id)}" data-term-id="${esc(term.id)}">
+function syncTermAccess() {
+  if (!referencesAvailable()) {
+    termList.replaceChildren();
+    termSearch.value="";
+    termCount.textContent="";
+    return;
+  }
+  if (termList.childElementCount) return;
+  termList.innerHTML = TERMS.map(term => `<details id="term-${esc(term.id)}" data-term-id="${esc(term.id)}">
   <summary><strong>${esc(term.term)}</strong><span>問${term.q}</span></summary>
   <p>${esc(term.meaning)}</p>
   <p><strong>設問での使い方</strong> ${esc(term.trap)}</p>
   <a href="#q${term.q}" data-question-link="${term.q}">問${term.q}へ戻る</a>
 </details>`).join("");
+  filterTerms();
+}
 termSearch.addEventListener("input",filterTerms);
-filterTerms();
 
 document.addEventListener("click",event=>{
+  if (!referencesAvailable()) return;
   const link=event.target.closest("[data-inline-term], [data-term-ref]");
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const term=termById.get(link.dataset.inlineTerm ?? link.dataset.termRef);
@@ -79,7 +90,7 @@ document.addEventListener("click",event=>{
 });
 
 function restoreTermAnchor() {
-  if (!location.hash.startsWith("#term-")) return;
+  if (!referencesAvailable() || !location.hash.startsWith("#term-")) return;
   const term=termById.get(location.hash.slice(6));
   if(term) openTermInList(term);
 }

@@ -72,3 +72,18 @@
   .source-summary { grid-template-columns: minmax(0,1fr); gap: .2rem; }
   .source-summary dd { margin-bottom: .55rem; }
 }
+
+.student-label { display: flex; flex-wrap: wrap; gap: .45rem .7rem; align-items: center; margin: .9rem 0; font-weight: 650; }
+.student-label input { font: inherit; max-width: 100%; border: 1px solid #809ab5; border-radius: .45rem; padding: .4rem .65rem; }
+.assignment-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 1rem; }
+.assignment-actions a { color: #174b76; font-weight: 680; }
+.assignment-results { width: min(100%, 45rem); margin: 0 auto 1.8rem; display: grid; gap: 1rem; }
+.assignment-results > p { margin: 0; }
+.capture-card { padding: clamp(1rem, 4vw, 1.75rem); border: 1px solid #9fbbd2; border-top: .35rem solid #2463a8; background: #fff; border-radius: .8rem; scroll-margin-top: .8rem; min-width: 0; }
+.capture-header p { margin: .2rem 0; color: #36566d; overflow-wrap: anywhere; }
+.capture-header h2 { margin: .2rem 0; color: #183f65; }
+.capture-card .capture-score { margin: .8rem 0 .2rem; font-size: clamp(1.4rem,5vw,2.2rem); font-weight: 800; color: #173d6c; }
+.capture-benchmark { margin: 0; color: #315e58; font-weight: 650; }
+.capture-fields { display: flex; flex-wrap: wrap; list-style: none; gap: .35rem .8rem; margin: .8rem 0 0; padding: .65rem 0 0; border-top: 1px solid #d6e4ef; }
+.capture-fields li { font-weight: 650; }
+.capture-change { color: #173d6c; font-weight: 700; margin: .7rem 0 0; }
