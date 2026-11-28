@@ -30,25 +30,45 @@
 .solution-tip h4, .solution-tip p { margin: 0; }
 .solution-tip h4 { color: #664507; margin-bottom: .2rem; }
 .solution-sources { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
-.schedule-graphic { margin-bottom: 1rem; padding: .75rem; border-radius: .65rem; background: #edf4fb; }
-.schedule-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: .35rem; margin: .2rem 0; font-size: .9rem; }
-.schedule-axis { display: flex; justify-content: space-between; padding-inline: .15rem; }
-.schedule-track { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; }
-.schedule-bar { grid-column: var(--start) / span var(--duration); grid-row: 1; background: #245f96; padding: .3rem .1rem; border-radius: .2rem; color: #fff; text-align: center; white-space: nowrap; }
-.schedule-after { background: #18705e; }
-.schedule-wait { background: repeating-linear-gradient(135deg, #f1f7fc 0 5px, #dce8f2 5px 10px); color: #273d50; }
 @media (max-width: 600px) {
   .visual-example th, .visual-example td { padding: .45rem .4rem; }
   .visual-example table { min-width: 21rem; }
   .solution-flow { display: grid; gap: 1.25rem; }
   .solution-flow li:not(:last-child)::after { content: '↓'; left: 1rem; top: calc(100% + .1rem); transform: none; }
-  .schedule-row { grid-template-columns: 4.1rem minmax(0, 1fr); font-size: .8rem; }
 }
 .related-topic { display: flex; flex-wrap: wrap; gap: .4rem .65rem; }
 .related-topic a { color: #174d7c; background: #edf4fb; padding: .3rem .55rem; border-radius: .4rem; font-weight: 600; overflow-wrap: anywhere; }
 
-.deviation-graphic { background: #edf4fb; border-radius: .65rem; margin-bottom: 1rem; padding: .7rem .4rem; }
-.deviation-range { margin: 0 10%; padding: .25rem .1rem; border-radius: .3rem; background: #18705e; color: #fff; text-align: center; font-weight: 700; }
-.deviation-ticks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; font-size: .85rem; }
-.deviation-ticks span::before { content: ''; display: block; width: 2px; height: .5rem; background: #18705e; margin: 0 auto .25rem; }
-.deviation-ticks b { display: block; color: #173f65; }
+
+.exam-diagram { margin-bottom: 1rem; }
+.exam-diagram-scroll { contain: inline-size; overflow-x: auto; border: 1px solid #bed2e5; border-radius: .75rem; background: #f4f8fc; }
+.exam-diagram svg { display: block; width: 100%; max-width: 680px; height: auto; margin-inline: auto; font-family: inherit; }
+.exam-diagram-caption { margin: .55rem 0 0; color: #344c61; }
+@media (max-width: 560px) {
+  .exam-diagram svg { min-width: 420px; }
+}
+
+.inline-term { color: #155a8b; text-decoration: underline; text-decoration-thickness: .09em; text-underline-offset: .18em; }
+.term-reference, .exam-sources { background: #fff; border: 1px solid #cedfea; border-radius: 1rem; padding: clamp(1rem,4vw,2rem); margin-block: 2rem; scroll-margin-top: 1rem; min-width: 0; }
+.term-reference h2, .exam-sources h2 { margin-top: 0; }
+.term-reference label { display: block; margin-bottom: .3rem; font-weight: 700; }
+#termSearch { display: block; width: min(100%, 32rem); min-height: 2.8rem; padding: .55rem .75rem; border: 1px solid #859eb5; border-radius: .45rem; font: inherit; }
+#termCount { color: #455e74; }
+.term-reference-list details { border-top: 1px solid #dbe7ef; padding-block: .2rem .45rem; scroll-margin-top: 1rem; }
+.term-reference-list summary { cursor: pointer; padding: .65rem .15rem; min-height: 2.7rem; color: #174b76; }
+.term-reference-list summary span { margin-inline-start: .75rem; color: #4b647a; white-space: nowrap; font-size: .9rem; }
+.term-reference-list details > p, .term-reference-list details > a { margin: .4rem 0 .75rem 1.25rem; }
+.term-definition-dialog { max-width: min(30rem, calc(100% - 2rem)); }
+.source-summary { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .45rem 1rem; margin-bottom: 1.5rem; }
+.source-summary dt { font-weight: 700; }
+.source-summary dd { margin: 0; }
+.exam-sources h3 { margin-top: 1.5rem; }
+.exam-sources li { margin-block: .5rem; }
+.source-table-scroll { overflow-x: auto; contain: inline-size; }
+.source-table-scroll table { width: 100%; min-width: 32rem; border-collapse: collapse; }
+.source-table-scroll th, .source-table-scroll td { border: 1px solid #c9dbe9; padding: .65rem; text-align: left; }
+.source-table-scroll thead th { background: #e6f0fa; }
+@media (max-width: 420px) {
+  .source-summary { grid-template-columns: minmax(0,1fr); gap: .2rem; }
+  .source-summary dd { margin-bottom: .55rem; }
+}

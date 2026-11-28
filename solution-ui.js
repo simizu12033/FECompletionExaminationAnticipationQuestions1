@@ -28,27 +28,8 @@ function renderSolution(node, q) {
 }
 
 function renderSolutionGraphic(n, flow) {
-  if (n === 2) {
-    return `<div class="deviation-graphic" role="img" aria-label="平均50.0gを中心に、標準偏差1.5gの2個分ずつを取ると、左端が47.0g、右端が53.0gになる。">
-      <div class="deviation-range" aria-hidden="true">対象範囲（平均 ±2σ）</div>
-      <div class="deviation-ticks" aria-hidden="true">
-        <span><b>47.0g</b>−2σ</span><span><b>48.5g</b>−1σ</span><span><b>50.0g</b>平均</span><span><b>51.5g</b>＋1σ</span><span><b>53.0g</b>＋2σ</span>
-      </div></div>`;
-  }
-  if (n === 41) {
-    const rows = [
-      ["A → C", [[0, 3, "A"], [3, 4, "C"]]],
-      ["B → D", [[0, 2, "B"], [2, 6, "D"]]],
-      ["A・B → E", [[0, 3, "待ち"], [3, 5, "E"]]]
-    ];
-    return `<div class="schedule-graphic" role="img" aria-label="0日目にAとBを並行して開始。Aは3日目、Bは2日目に終了。Cは3日目から7日目、Dは2日目から8日目、Eは3日目から8日目。">
-      <div class="schedule-row" aria-hidden="true"><b>日</b><div class="schedule-axis"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div></div>
-      ${rows.map(([label, segments]) => `<div class="schedule-row" aria-hidden="true">
-        <b>${label}</b><div class="schedule-track">${segments.map(([start, duration, task], i) =>
-          `<span class="schedule-bar ${task === "待ち" ? "schedule-wait" : i === 1 ? "schedule-after" : ""}" style="--start:${start + 1};--duration:${duration}">${task} ${duration}日</span>`
-        ).join("")}</div></div>`).join("")}
-      </div>`;
-  }
+  const diagram=ExamDiagrams.render(n);
+  if (diagram) return diagram;
   if (!flow) return "";
   return `<ol class="solution-flow" aria-label="処理・計算の流れ">${flow.map(([label, value]) =>
     `<li><b>${esc(label)}</b><span>${esc(value)}</span></li>`

@@ -43,11 +43,6 @@ const currentAnswer=q=>learningState.retryAnswers[q.n]||learningState.answers[q.
 const wasWrong=q=>!q.accepted.includes(learningState.answers[q.n]);
 const retryCheckedAnswer=q=>learningState.retryChecked[q.n];
 const retryCheckedCorrect=q=>q.accepted.includes(retryCheckedAnswer(q));
-// Use the same current state as scoring; terms do not depend on storage writes.
-window.getTermReviewState=()=>({
-  graded:isReview(),
-  questionNumbers:isReview()?gradedQuestions.filter(wasWrong).map(q=>q.n):[]
-});
 const retryWasChecked=q=>Object.prototype.hasOwnProperty.call(learningState.retryChecked,q.n);
 const needsRetry=q=>isReview()&&wasWrong(q)&&!retryCheckedCorrect(q);
 const retryAnswerCount=()=>QUESTIONS.filter(q=>wasWrong(q)&&learningState.retryAnswers[q.n]).length;
@@ -81,10 +76,9 @@ function renderLearning(){
     if(learningState.understood.has(q.n))node.classList.add("understood");
     if(needsRetry(q))node.classList.add("retrying");
     if(learningState.revealed.has(q.n))node.classList.add("explanation-open");
-    node.querySelector(".number").textContent=`Q${String(q.n).padStart(2,"0")}`;
     node.querySelector(".meta").textContent=q.field;
     node.querySelector(".meta").hidden=!isReview()&&!learningState.revealed.has(q.n);
-    node.querySelector("h2").textContent=(isReview()||learningState.revealed.has(q.n))?q.title:`問${q.n}`;
+    node.querySelector("h2").textContent=`問${q.n}`;
     const revealButton=document.createElement("button");
     revealButton.type="button";
     revealButton.className="explain-toggle";
@@ -97,7 +91,7 @@ function renderLearning(){
       document.querySelector(`#q${q.n}`)?.scrollIntoView({block:"center"});
     };
     node.querySelector(".answer-input").after(revealButton);
-    node.querySelector(".problem-text").textContent=q.prompt;
+    node.querySelector(".problem-text").innerHTML=linkProblemTerms(q.prompt,q.n);
     const options=node.querySelector(".problem-options");
     options.innerHTML=Object.entries(q.options).map(([label,text])=>
       `<li><b>${esc(label)}</b><span>${esc(text)}</span></li>`
@@ -176,7 +170,6 @@ function renderLearning(){
   updatePhasePanel();
   renderLearningMap();
   updateLearningHeader();
-  renderTerms();
 }
 
 function updatePhasePanel(){
@@ -319,6 +312,22 @@ function resetLearning(){
 }
 function initLearning(){
   qs("#filters").innerHTML=reviewFields.map((f,i)=>`<button type="button" data-field="${f}" class="${i===0?"active":""}">${f}</button>`).join("");
+  document.addEventListener("click",event=>{
+    const link=event.target.closest("[data-question-link]");
+    if(!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+    if(document.getElementById(`q${link.dataset.questionLink}`))return;
+    learningState.filter="すべて";
+    learningState.query="";
+    learningState.onlyUnlearned=false;
+    learningState.focus="all";
+    qs("#searchInput").value="";
+    qs("#onlyUnlearned").checked=false;
+    qs("#questionFocus").value="all";
+    document.querySelectorAll("#filters button").forEach(button=>
+      button.classList.toggle("active",button.dataset.field==="すべて"));
+    renderLearning();
+    if(location.hash===link.hash)document.getElementById(link.hash.slice(1))?.scrollIntoView();
+  });
   qs("#filters").onclick=e=>{
     if(!e.target.dataset.field)return;
     learningState.filter=e.target.dataset.field;

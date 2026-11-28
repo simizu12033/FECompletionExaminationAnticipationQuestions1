@@ -1,19 +1,3 @@
-window.FEReview=(()=>{
- const DAY=86400000;
- function due(entry,now=Date.now()){return !!entry&&(!entry.nextReviewAt||new Date(entry.nextReviewAt).getTime()<=now)}
- function schedule(previous,status,now=Date.now()){
-  if(!['known','shaky','weak'].includes(status))throw new RangeError('Unknown review status');
-  const old=previous||{},count=Number(old.reviewCount)||0;
-  // Only advance a successful interval when the preceding review is due.
-  const streak=status==='known'?(old.status==='known'&&!due(old,now)?Math.max(1,Number(old.successStreak)||1):(Number(old.successStreak)||0)+1):0;
-  const days=[1,3,7,14,30][Math.min(Math.max(streak-1,0),4)];
-  const delay=status==='known'?days*DAY:status==='shaky'?DAY:10*60000;
-  return{status,updatedAt:new Date(now).toISOString(),nextReviewAt:new Date(now+delay).toISOString(),successStreak:streak,reviewCount:count+1};
- }
- function dateLabel(iso){return iso?new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(iso)):'未設定'}
- return{due,schedule,dateLabel};
-})();
-
 window.FEStudy=(()=>{
  const KEY='fe-completion-20261213-v1-depth-study';
  let state=readJSON(KEY,{recall:{},labs:{}});

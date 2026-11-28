@@ -5,15 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="2026.12.13 FE修了試験 予想問題・基本情報技術者 科目A試験免除・全60問の模擬試験と復習">
   <title>2026.12.13 FE修了試験 予想問題｜模擬試験と復習</title>
-  <link rel="stylesheet" href="styles.css?v=20261213-03">
-  <link rel="stylesheet" href="visuals.css?v=20261213-03">
-  <link rel="stylesheet" href="flow.css?v=20261213-03">
-  <link rel="stylesheet" href="report.css?v=20261213-03">
-  <link rel="stylesheet" href="terms.css?v=20261213-03">
-  <link rel="stylesheet" href="classroom.css?v=20261213-03">
-  <link rel="stylesheet" href="revision.css?v=20261213-03">
-  <link rel="stylesheet" href="enhancements.css?v=20261213-03">
-  <link rel="stylesheet" href="exam.css?v=20261213-03">
+  <link rel="stylesheet" href="styles.css?v=20261213-05">
+  <link rel="stylesheet" href="visuals.css?v=20261213-05">
+  <link rel="stylesheet" href="flow.css?v=20261213-05">
+  <link rel="stylesheet" href="report.css?v=20261213-05">
+  <link rel="stylesheet" href="classroom.css?v=20261213-05">
+  <link rel="stylesheet" href="revision.css?v=20261213-05">
+  <link rel="stylesheet" href="enhancements.css?v=20261213-05">
+  <link rel="stylesheet" href="exam.css?v=20261213-05">
 </head>
 <body>
   <header class="hero">
@@ -125,45 +124,70 @@
         <button type="button" data-action="reset">最初からやり直す</button>
       </div>
     </section>
-    <section id="termLearning" class="term-learning">
-      <div class="term-head">
-        <div>
-          <p class="section-kicker">TERM CARDS</p>
-          <h2>用語リファレンス（任意）</h2>
-          <p>設問に出る用語や解法のキーワードを68枚に整理しました。用語の意味と、設問のどこで使うかを確認できます。</p>
-        </div>
-        <div id="termStats" class="term-stats" aria-label="用語カードの進捗"></div>
+    <section id="termLearning" class="term-reference" aria-labelledby="termTitle">
+      <h2 id="termTitle">用語リファレンス</h2>
+      <p>問題文の下線付き用語を押すと、その場で意味を確認できます。</p>
+      <label for="termSearch">用語名・問題番号で検索</label>
+      <input id="termSearch" type="search" placeholder="例：標準偏差、問2">
+      <p id="termCount" role="status"></p>
+      <div id="termList" class="term-reference-list"></div>
+    </section>
+
+
+    <section id="source" class="exam-sources" aria-labelledby="sourceTitle">
+      <h2 id="sourceTitle">対象試験と過去問の出典</h2>
+      <dl class="source-summary">
+        <dt>対象試験</dt><dd>基本情報技術者試験（FE）の科目A免除に係る修了試験</dd>
+        <dt>対象日</dt><dd><time datetime="2026-12-13">2026年12月13日（日）</time>（令和8年度・冬季12月回）</dd>
+        <dt>収録内容</dt><dd>同日に向けた予想模擬問題60問。教材PDFのp.1～14が問題、p.15が正解一覧、p.16～22が解説です。</dd>
+      </dl>
+      <h3>公式冊子で設問内容を確認した関連問題</h3>
+      <ul>
+        <li><a href="#q48" data-question-link="48">問48</a> ファブレスに関連する「ファウンドリーサービス」。2023年10月8日実施、令和5年度秋期 応用情報技術者試験 午前・問66。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05a_ap_am_qs.pdf">IPA公式問題冊子</a></li>
+        <li><a href="#q59" data-question-link="59">問59</a> 職務著作に関連する「プログラムの著作物」。同じ試験の午前・問78。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05a_ap_am_qs.pdf">IPA公式問題冊子</a></li>
+      </ul>
+      <h3>教材が挙げる修了試験の対応</h3>
+      <p>基本情報技術者・科目A免除 修了試験（2026年7月26日）との対応です。実施日と公式冊子は確認済みです。表の対応関係は教材の解説に基づき、各設問との一致は未確認です。</p>
+      <div class="source-table-scroll" tabindex="0" role="region" aria-label="教材が挙げる過去問対応表">
+        <table><thead><tr><th scope="col">このサイトの予想問題</th><th scope="col">教材が示す過去の実施日・番号</th><th scope="col">教材での説明</th></tr></thead>
+        <tbody><tr><th scope="row"><a href="#q3" data-question-link="3">問3</a> 探索の評価関数</th><td>2026年7月26日・問3</td><td>教材p.16に同テーマの記載</td></tr>
+<tr><th scope="row"><a href="#q12" data-question-link="12">問12</a> レスポンスタイム</th><td>2026年7月26日・問12</td><td>教材p.17に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q26" data-question-link="26">問26</a> SDN</th><td>2026年7月26日・問26</td><td>教材p.19に関連知識の記載</td></tr>
+<tr><th scope="row"><a href="#q37" data-question-link="37">問37</a> プロダクトバックログ</th><td>2026年7月26日・問39</td><td>教材p.20に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q38" data-question-link="38">問38</a> KPT</th><td>2026年7月26日・問40</td><td>教材p.20に関連問題の記載</td></tr>
+<tr><th scope="row"><a href="#q39" data-question-link="39">問39</a> IaC</th><td>2026年7月26日・問38</td><td>教材p.20に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q46" data-question-link="46">問46</a> PEST分析</th><td>2026年7月26日・問49</td><td>教材p.21に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q48" data-question-link="48">問48</a> ファブレス</th><td>2026年7月26日・問48</td><td>教材p.21に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q49" data-question-link="49">問49</a> カニバリゼーション</th><td>2026年7月26日・問50</td><td>教材p.21に同テーマの記載。教材は2026年6月回の問50も挙げています。</td></tr>
+<tr><th scope="row"><a href="#q51" data-question-link="51">問51</a> LiDAR</th><td>2026年7月26日・問53</td><td>教材p.21に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q53" data-question-link="53">問53</a> ダイナミックプライシング</th><td>2026年7月26日・問57</td><td>教材p.22に同テーマの記載</td></tr>
+<tr><th scope="row"><a href="#q54" data-question-link="54">問54</a> 打合せ回数の組合せ</th><td>2026年7月26日・問54</td><td>教材p.22に類題の記載</td></tr>
+<tr><th scope="row"><a href="#q57" data-question-link="57">問57</a> テキストマイニング</th><td>2026年7月26日・問58</td><td>教材p.22に再出題の記載</td></tr>
+<tr><th scope="row"><a href="#q60" data-question-link="60">問60</a> 技術者倫理</th><td>2026年7月26日・問60</td><td>教材p.22に同テーマの記載。教材は2023年7月回の問60も挙げています。</td></tr></tbody></table>
       </div>
-      <div class="term-tools choice-tools">
- <label>用語・問題番号を検索<input id="termSearch" type="search" placeholder="例：二分探索、問23"></label>
- <button type="button" id="termSearchButton" class="primary">検索</button><label>問題<select id="termQuestion"><option value="">全60問</option><option value="1">問1</option><option value="2">問2</option><option value="3">問3</option><option value="4">問4</option><option value="5">問5</option><option value="6">問6</option><option value="7">問7</option><option value="8">問8</option><option value="9">問9</option><option value="10">問10</option><option value="11">問11</option><option value="12">問12</option><option value="13">問13</option><option value="14">問14</option><option value="15">問15</option><option value="16">問16</option><option value="17">問17</option><option value="18">問18</option><option value="19">問19</option><option value="20">問20</option><option value="21">問21</option><option value="22">問22</option><option value="23">問23</option><option value="24">問24</option><option value="25">問25</option><option value="26">問26</option><option value="27">問27</option><option value="28">問28</option><option value="29">問29</option><option value="30">問30</option><option value="31">問31</option><option value="32">問32</option><option value="33">問33</option><option value="34">問34</option><option value="35">問35</option><option value="36">問36</option><option value="37">問37</option><option value="38">問38</option><option value="39">問39</option><option value="40">問40</option><option value="41">問41</option><option value="42">問42</option><option value="43">問43</option><option value="44">問44</option><option value="45">問45</option><option value="46">問46</option><option value="47">問47</option><option value="48">問48</option><option value="49">問49</option><option value="50">問50</option><option value="51">問51</option><option value="52">問52</option><option value="53">問53</option><option value="54">問54</option><option value="55">問55</option><option value="56">問56</option><option value="57">問57</option><option value="58">問58</option><option value="59">問59</option><option value="60">問60</option></select></label>
- <label>学習状態<select id="termReviewMode"><option value="all">全て</option><option value="due">今日の復習（予定時刻が到来）</option><option value="weak">不安・説明できない</option><option value="unseen">未学習</option></select></label><button id="todayReview" type="button">今日の復習へ</button>
- 
- </div><p class="review-schedule-note">カードを評価すると次の復習を予定します。「説明できた」は1→3→7→14→30日へ段階的に延長。「少し不安」は翌日、「説明できない」は10分後。繰返し同日に評価するだけでは段階を進めません。</p><div class="term-layout">
-        <aside class="term-side"><section class="term-list-wrap"><h3>カード一覧</h3><div id="termList" class="term-list"></div></section>
-          <section class="term-weak">
-            <h3>復習におすすめの用語</h3>
-            <div id="termWeakLinks" class="term-weak-links"></div>
-          </section>
-        </aside>
-        <section class="term-study" aria-label="用語カード学習">
-          <div class="term-nav">
-            <button id="termPrev" type="button">前へ</button>
-            <span id="termPosition"></span>
-            <button id="termNext" type="button">次へ</button>
-          </div>
-          <div id="termCard" class="term-card"></div>
-          <button id="termReset" class="term-reset" type="button">用語カードの記録をリセット</button>
-        </section>
-      </div>
+      <h3>教材の記載だけでは特定できなかった参照先</h3>
+      <ul>
+        <li><a href="#q30" data-question-link="30">問30</a> EDR。教材p.19には「令和7年度公開問題 問25」とあります。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/sg_fe/koukai/tbl5kb0000005r9r-att/2025r07_fe_kamoku_a_qs.pdf">IPAの令和7年度FE科目A公開冊子</a>は問20までのため、対応先は特定できません。</li>
+        <li><a href="#q51" data-question-link="51">問51</a> LiDAR。教材p.21は「令和5年度公開問題」にも言及していますが、試験区分・問番号の記載がありません。</li>
+        <li><a href="#q53" data-question-link="53">問53</a> ダイナミックプライシング。教材p.22は「令和3年度秋期 問67」にも言及していますが、試験区分が不明です。<a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_ap_am_qs.pdf">同年度秋期の応用情報午前・問67</a>はバリューチェーンの問題です。</li>
+      </ul>
+      <p>教材に実施時期と問番号の記載がない設問は、このサイトの予想問題番号で参照してください。</p>
+      <h3>IPAの資料</h3>
+      <ul>
+        <li>2026年7月26日実施・FE科目A免除の修了試験。<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_Mondai_20260726_FE.pdf">問題冊子</a>・<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_ans_20260726_FE.pdf">解答例</a></li>
+        <li>2026年6月14日実施・FE科目A免除の修了試験。<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_Mondai_20260614_FE.pdf">問題冊子</a>・<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_ans_20260614_FE.pdf">解答例</a></li>
+        <li>2023年7月23日実施・FE科目A免除の修了試験。<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_Mondai_20230723_FE.pdf">問題冊子</a>・<a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/tokurei_ans_20230723_FE.pdf">解答例</a></li>
+        <li><a href="https://www.ipa.go.jp/shiken/mondai-kaiotu/sg_fe/koukai/index.html">FE・SGの年度別公開問題</a>（基本情報の科目A公開問題や情報セキュリティマネジメントの公開問題）</li>
+        <li><a href="https://www.ipa.go.jp/shiken/about/gmcbt800000077l9-att/manual_fe_menjo.pdf">科目A免除制度の事務運用マニュアル</a>（2026年度の修了試験日程は表4.5-4）</li>
+      </ul>
     </section>
 
   </main>
 
-  <footer id="source">
+  <footer>
     <div class="footer-notes">
       <p>2026.12.13 FE修了試験 予想問題（基本情報技術者 科目A試験免除）・学習用解説</p>
-      <p class="source-note">出典「20261213_修了試験予想問題_問題・解答解説.pdf」。問1・問9・問11・問16・問41には採点や表記に関する補足を掲載しています。</p>
+      <p><a href="#source">対象試験・過去問の出典</a></p>
     </div>
     <div class="footer-links">
       <a href="#termLearning">重要用語カード</a>
@@ -175,12 +199,10 @@
   <template id="questionTemplate">
     <article class="question-card">
       <div class="card-head">
-        <div class="number"></div>
         <div class="heading"><p class="meta"></p><h2></h2></div>
         <label class="understand-check"><input type="checkbox"><span>理解メモ（任意）</span></label>
       </div>
       <section class="problem-panel">
-        <div class="problem-label"><span>問題</span><small>問題文・選択肢</small></div>
         <p class="problem-text"></p><ul class="problem-options" aria-label="選択肢"></ul><p class="problem-note" hidden></p>
       </section>
       <fieldset class="answer-input">
@@ -207,20 +229,27 @@
     </article>
   </template>
 
+  <dialog id="termDialog" class="confirm-dialog term-definition-dialog" aria-labelledby="termDialogTitle">
+    <h2 id="termDialogTitle"></h2>
+    <p class="term-definition"></p>
+    <form method="dialog"><button class="primary" type="submit" autofocus>閉じる</button></form>
+  </dialog>
+
   <dialog id="confirmDialog" class="confirm-dialog">
     <h2>60問を採点しますか？</h2>
     <p>採点後、間違えた問題を解き直せます。「解説表示」で図と解法を確認し、「再回答を採点する」で正誤を確認できます。</p>
     <div><button id="cancelSubmit" type="button">戻る</button><button id="confirmSubmit" class="primary" type="button">採点する</button></div>
   </dialog>
 
-  <script src="questions.js?v=20261213-03"></script>
-  <script src="terms.js?v=20261213-03"></script>
-  <script src="app.js?v=20261213-03"></script>
-  <script src="enhancements.js?v=20261213-03"></script>
-  <script src="terms-ui.js?v=20261213-03"></script>
-  <script src="solutions.js?v=20261213-03"></script>
-  <script src="solution-ui.js?v=20261213-03"></script>
-  <script src="learning.js?v=20261213-03"></script>
+  <script src="questions.js?v=20261213-05"></script>
+  <script src="terms.js?v=20261213-05"></script>
+  <script src="app.js?v=20261213-05"></script>
+  <script src="enhancements.js?v=20261213-05"></script>
+  <script src="terms-ui.js?v=20261213-05"></script>
+  <script src="solutions.js?v=20261213-05"></script>
+  <script src="exam-diagrams.js?v=20261213-05"></script>
+  <script src="solution-ui.js?v=20261213-05"></script>
+  <script src="learning.js?v=20261213-05"></script>
 </body>
 </html>
 
